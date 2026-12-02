@@ -157,7 +157,7 @@ export async function initializeTransaction(
 ): Promise<TransactionMessage> {
   const transactionPlanner = createTransactionPlanner({
     createTransactionMessage: () =>
-      pipe(createTransactionMessage({ version: 0 }), (m) =>
+      pipe(createTransactionMessage({ version: 'legacy' }), (m) =>
         setTransactionMessageFeePayer(payer, m),
       ),
   });
