@@ -4001,7 +4001,7 @@ dependencies = [
  "fastbloom",
  "getrandom 0.4.2",
  "lru-slab",
- "rand 0.10.4",
+ "rand 0.10.5",
  "rand_pcg",
  "ring",
  "rustc-hash",
@@ -4092,9 +4092,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.4"
+version = "0.10.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
+checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
 dependencies = [
  "chacha20",
  "getrandom 0.4.2",
@@ -5845,7 +5845,7 @@ dependencies = [
  "digest 0.11.2",
  "ed25519 2.2.3",
  "hashbrown 0.15.2",
- "rand 0.10.4",
+ "rand 0.10.5",
  "rand_core 0.10.1",
  "rustc_version",
  "sha2 0.11.0",
@@ -8364,7 +8364,7 @@ dependencies = [
  "num-derive 0.5.1",
  "num-traits",
  "num_enum",
- "rand 0.10.4",
+ "rand 0.10.5",
  "solana-account 4.7.0",
  "solana-account-info",
  "solana-borsh",
