@@ -18,7 +18,8 @@ use {
     solana_transaction::Transaction,
     solana_vote_interface::{program as vote_program, state::VoteStateV4},
     spl_associated_token_account_interface::{
-        address::get_associated_token_address, instruction::create_associated_token_account,
+        address::get_associated_token_address_with_program_id,
+        instruction::create_associated_token_account,
     },
     spl_single_pool::{
         self, find_pool_address, find_pool_mint_address, find_pool_onramp_address,
@@ -320,7 +321,11 @@ async fn command_deposit(
     let token_account_address = if let Some(account) = command_config.token_account_address {
         account
     } else {
-        let ata_address = get_associated_token_address(&owner.pubkey(), &pool_mint_address);
+        let ata_address = get_associated_token_address_with_program_id(
+            &owner.pubkey(),
+            &pool_mint_address,
+            &spl_token::id(),
+        );
         if quarantine::get_token_info(config, ata_address, pool_mint_address)
             .await?
             .is_none()
@@ -423,9 +428,13 @@ async fn command_withdraw(
     pool_is_initialized(config, pool_address).await?;
 
     let pool_mint_address = find_pool_mint_address(&spl_single_pool::id(), &pool_address);
-    let token_account_address = command_config
-        .token_account_address
-        .unwrap_or_else(|| get_associated_token_address(&owner.pubkey(), &pool_mint_address));
+    let token_account_address = command_config.token_account_address.unwrap_or_else(|| {
+        get_associated_token_address_with_program_id(
+            &owner.pubkey(),
+            &pool_mint_address,
+            &spl_token::id(),
+        )
+    });
 
     let Some(token_account) =
         quarantine::get_token_info(config, token_account_address, pool_mint_address).await?
@@ -958,7 +967,11 @@ async fn command_deposit_sol(
     let token_account_address = if let Some(account) = command_config.token_account_address {
         account
     } else {
-        let ata_address = get_associated_token_address(&owner.pubkey(), &pool_mint_address);
+        let ata_address = get_associated_token_address_with_program_id(
+            &owner.pubkey(),
+            &pool_mint_address,
+            &spl_token::id(),
+        );
         if quarantine::get_token_info(config, ata_address, pool_mint_address)
             .await?
             .is_none()
