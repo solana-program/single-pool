@@ -17,8 +17,9 @@ use {
     solana_system_interface::instruction as system_instruction,
     solana_sysvar_id::SysvarId,
     solana_transaction::Transaction,
-    spl_associated_token_account_interface::address::get_associated_token_address,
+    spl_associated_token_account_interface::address::get_associated_token_address_with_program_id,
     spl_single_pool::{error::SinglePoolError, id, instruction},
+    spl_token_interface as spl_token,
     test_case::test_matrix,
 };
 
@@ -206,7 +207,11 @@ async fn fail_uninitialized(stake_version: StakeProgramVersion, activate: bool) 
     )
     .await;
 
-    let token_account = get_associated_token_address(&context.payer.pubkey(), &accounts.mint);
+    let token_account = get_associated_token_address_with_program_id(
+        &context.payer.pubkey(),
+        &accounts.mint,
+        &spl_token::id(),
+    );
 
     create_independent_stake_account(
         &mut context.banks_client,

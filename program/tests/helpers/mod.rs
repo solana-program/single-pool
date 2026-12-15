@@ -24,7 +24,7 @@ use {
         state::{VoteInitV2, VoteStateV4},
     },
     solana_vote_program::vote_state::create_bls_pubkey_and_proof_of_possession,
-    spl_associated_token_account_interface::address::get_associated_token_address,
+    spl_associated_token_account_interface::address::get_associated_token_address_with_program_id,
     spl_single_pool::{
         find_pool_address, find_pool_mint_address, find_pool_mint_authority_address,
         find_pool_mpl_authority_address, find_pool_onramp_address, find_pool_stake_address,
@@ -362,8 +362,16 @@ impl Default for SinglePoolAccounts {
             vote_account,
             alice_stake: Keypair::new(),
             bob_stake: Keypair::new(),
-            alice_token: get_associated_token_address(&alice.pubkey(), &mint),
-            bob_token: get_associated_token_address(&bob.pubkey(), &mint),
+            alice_token: get_associated_token_address_with_program_id(
+                &alice.pubkey(),
+                &mint,
+                &spl_token::id(),
+            ),
+            bob_token: get_associated_token_address_with_program_id(
+                &bob.pubkey(),
+                &mint,
+                &spl_token::id(),
+            ),
             alice,
             bob,
             token_program_id: spl_token::id(),
