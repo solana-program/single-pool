@@ -48,8 +48,8 @@ importers:
         specifier: 8.7.0
         version: 8.7.0(fastestsmallesttextencoderdecoder@1.0.22)(typescript@7.1.2)
       '@solana/rpc-spec':
-        specifier: 8.6.0
-        version: 8.6.0(typescript@7.1.2)
+        specifier: 8.7.0
+        version: 8.7.0(typescript@7.1.2)
       '@solana/spl-single-pool':
         specifier: workspace:*
         version: link:../js
