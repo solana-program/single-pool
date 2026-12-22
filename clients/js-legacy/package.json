@@ -42,7 +42,7 @@
     "typescript": "^7.1.2"
   },
   "dependencies": {
-    "@solana/addresses": "8.6.0",
+    "@solana/addresses": "8.7.0",
     "@solana/rpc-api": "8.7.0",
     "@solana/rpc-spec": "8.6.0",
     "@solana/spl-single-pool": "workspace:*",
