@@ -4,7 +4,10 @@
 use {
     clap::{ArgMatches, CommandFactory, Parser},
     solana_borsh::v1::try_from_slice_unchecked,
-    solana_clap_v3_utils::{input_parsers::Amount, keypair::signer_from_source},
+    solana_clap_v3_utils::{
+        input_parsers::{signer::SignerSource, Amount},
+        keypair::signer_from_source,
+    },
     solana_client::{
         rpc_config::RpcProgramAccountsConfig,
         rpc_filter::{Memcmp, RpcFilterType},
@@ -98,6 +101,23 @@ impl Command {
             }
         }
     }
+}
+
+// use the default signer only if no other signer was requested
+fn signer_or_default(
+    source: Option<SignerSource>,
+    name: &str,
+    default_signer: Arc<dyn Signer>,
+    matches: &ArgMatches,
+    wallet_manager: &mut Option<Rc<RemoteWalletManager>>,
+) -> Result<Arc<dyn Signer>, Error> {
+    let Some(source) = source else {
+        return Ok(default_signer);
+    };
+
+    signer_from_source(matches, &source, name, wallet_manager)
+        .map(Arc::from)
+        .map_err(|err| format!("Failed to load {}: {}", name, err).into())
 }
 
 // initialize a new stake pool for a vote account
@@ -224,14 +244,13 @@ async fn command_deposit(
     let payer = config.fee_payer()?;
     let owner = config.default_signer()?;
     let stake_account_address = command_config.stake_account_address;
-    let stake_authority = command_config
-        .stake_withdraw_authority
-        .and_then(|source| {
-            signer_from_source(matches, &source, "stake_authority", wallet_manager)
-                .ok()
-                .map(Arc::from)
-        })
-        .unwrap_or(owner.clone());
+    let stake_authority = signer_or_default(
+        command_config.stake_withdraw_authority,
+        "stake_authority",
+        owner.clone(),
+        matches,
+        wallet_manager,
+    )?;
     let lamport_recipient = command_config
         .lamport_recipient_address
         .unwrap_or_else(|| owner.pubkey());
@@ -403,14 +422,13 @@ async fn command_withdraw(
 ) -> CommandResult {
     let payer = config.fee_payer()?;
     let owner = config.default_signer()?;
-    let token_authority = command_config
-        .token_authority
-        .and_then(|source| {
-            signer_from_source(matches, &source, "token_authority", wallet_manager)
-                .ok()
-                .map(Arc::from)
-        })
-        .unwrap_or(owner.clone());
+    let token_authority = signer_or_default(
+        command_config.token_authority,
+        "token_authority",
+        owner.clone(),
+        matches,
+        wallet_manager,
+    )?;
     let stake_authority_address = command_config
         .stake_authority_address
         .unwrap_or_else(|| owner.pubkey());
@@ -602,14 +620,13 @@ async fn command_update_metadata(
 ) -> CommandResult {
     let payer = config.fee_payer()?;
     let owner = config.default_signer()?;
-    let authorized_withdrawer = command_config
-        .authorized_withdrawer
-        .and_then(|source| {
-            signer_from_source(matches, &source, "authorized_withdrawer", wallet_manager)
-                .ok()
-                .map(Arc::from)
-        })
-        .unwrap_or(owner);
+    let authorized_withdrawer = signer_or_default(
+        command_config.authorized_withdrawer,
+        "authorized_withdrawer",
+        owner,
+        matches,
+        wallet_manager,
+    )?;
 
     // first get the pool address
     // i dont check metadata because i dont want to get entangled with mpl
@@ -872,14 +889,13 @@ async fn command_deposit_sol(
     let payer = config.fee_payer()?;
     let owner = config.default_signer()?;
 
-    let deposit_source = command_config
-        .from
-        .and_then(|source| {
-            signer_from_source(matches, &source, "from", wallet_manager)
-                .ok()
-                .map(Arc::from)
-        })
-        .unwrap_or(owner.clone());
+    let deposit_source = signer_or_default(
+        command_config.from,
+        "from",
+        owner.clone(),
+        matches,
+        wallet_manager,
+    )?;
 
     let deposit_amount = command_config.lamports;
 
