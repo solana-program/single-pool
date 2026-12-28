@@ -610,6 +610,25 @@ async fn deposit_sol() {
 
     wait_for_next_epoch(&env.rpc_client).await;
 
+    // if the source wallet cannot sign, the default wallet must not pay instead
+    let payer = env.payer.pubkey();
+    let balance = env.rpc_client.get_balance(&payer).await.unwrap();
+    let status = Command::new(SVSP_CLI)
+        .args([
+            "deposit-sol",
+            "-C",
+            &env.config_file_path,
+            "--vote-account",
+            &env.vote_account.to_string(),
+            "--from",
+            &Pubkey::new_unique().to_string(),
+            "100",
+        ])
+        .status()
+        .unwrap();
+    assert_eq!(env.rpc_client.get_balance(&payer).await.unwrap(), balance);
+    assert!(!status.success());
+
     let args = vec![
         "deposit-sol".to_string(),
         "-C".to_string(),
@@ -621,4 +640,45 @@ async fn deposit_sol() {
 
     let status = Command::new(SVSP_CLI).args(&args).status().unwrap();
     assert!(status.success());
+}
+
+#[test]
+fn signer_errors_are_reported() {
+    let keypair_file = NamedTempFile::new().unwrap();
+    write_keypair_file(&Keypair::new(), &keypair_file).unwrap();
+    let config_file = NamedTempFile::new().unwrap();
+    let config_file_path = config_file.path().to_str().unwrap();
+    let solana_config = SolanaConfig {
+        // signers are loaded before any request is sent
+        json_rpc_url: "http://127.0.0.1:1".to_string(),
+        keypair_path: keypair_file.path().to_str().unwrap().to_string(),
+        ..SolanaConfig::default()
+    };
+    solana_config.save(config_file_path).unwrap();
+
+    let address = Pubkey::new_unique().to_string();
+    for args in [
+        vec!["deposit", &address, "--withdraw-authority"],
+        vec!["withdraw", "ALL", "--pool", &address, "--token-authority"],
+        vec![
+            "manage",
+            "update-token-metadata",
+            "name",
+            "symbol",
+            "--pool",
+            &address,
+            "--authorized-withdrawer",
+        ],
+        vec!["deposit-sol", "100", "--pool", &address, "--from"],
+    ] {
+        // a plain address cannot sign
+        let output = Command::new(SVSP_CLI)
+            .args(&args)
+            .args([&address, "-C", config_file_path])
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success());
+        assert!(stderr.contains("missing signature"), "{args:?}: {stderr}");
+    }
 }
