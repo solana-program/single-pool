@@ -67,7 +67,7 @@ export function paramsToModern(params: any) {
   for (const k of Object.keys(params)) {
     if (k == 'connection') {
       modernParams.rpc = rpc(params[k]);
-    } else if (params[k] instanceof PublicKey || params[k].constructor.name == 'PublicKey') {
+    } else if (params[k] instanceof PublicKey || params[k]?.constructor?.name == 'PublicKey') {
       modernParams[k] = params[k].toBase58();
     } else if (typeof params[k] == 'number') {
       modernParams[k] = BigInt(params[k]);

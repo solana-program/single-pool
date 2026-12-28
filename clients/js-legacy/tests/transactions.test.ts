@@ -555,3 +555,35 @@ test('deposit sol', async (t) => {
   const onrampAccount = svm.getAccount(onrampAddress);
   t.is(onrampAccount.lamports, LAMPORTS_PER_SOL + stakeRent, 'sol has been deposited');
 });
+
+test('deposit sol with undefined optional params', async (t) => {
+  const context = await startWithContext();
+  const svm = context.svm;
+  const payer = context.payer;
+  const connection = new LiteConnection(svm, payer);
+
+  const voteAccountAddress = new PublicKey(voteAccount.pubkey);
+  const poolAddress = await findPoolAddress(SinglePoolProgram.programId, voteAccountAddress);
+  const onrampAddress = await findPoolOnRampAddress(SinglePoolProgram.programId, poolAddress);
+
+  let transaction = await SinglePoolProgram.initialize(
+    connection,
+    voteAccountAddress,
+    payer.publicKey,
+  );
+  await processTransaction(context, transaction);
+  context.advanceEpoch();
+
+  transaction = await SinglePoolProgram.depositSol({
+    connection,
+    voteAccount: voteAccountAddress,
+    userWallet: payer.publicKey,
+    lamports: LAMPORTS_PER_SOL,
+    userTokenAccount: undefined,
+  });
+  await processTransaction(context, transaction);
+
+  const stakeRent = await connection.getMinimumBalanceForRentExemption(StakeProgram.space);
+  const onrampAccount = svm.getAccount(onrampAddress);
+  t.is(onrampAccount.lamports, LAMPORTS_PER_SOL + stakeRent, 'sol has been deposited');
+});
